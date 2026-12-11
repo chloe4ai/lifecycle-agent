@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lifecycle Agent · Prototype</title>
+<meta name="claude:search" content="A clickable product prototype for an AI agent that handles employee time off, overtime checks and HR review for a global employer of record. Tabs walk through an employee chat with an explained leave balance, a timesheet overtime warning, client admin autonomy settings, a specialist review queue with an audit log, and rollout gates across seven pilot markets in Europe and Asia. Clean white product UI with cards, pills and tables, like an HR software mock-up.">
+<style>
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:0;background:#fff;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--muted)}
+  .seg button.on{background:var(--brand);color:#fff}
+  .set{width:100%;border-collapse:collapse;font-size:14px}
+  .set td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .set td:last-child{text-align:right}
+  .lock{font-size:12px;color:var(--muted)}
+  .preview{margin-top:14px;padding:12px 14px;border-radius:10px;background:#f6f8fb;border:1px solid var(--line);font-size:14px}
+  .clients{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  pre.rec{background:#0f1720;color:#d7e3f4;border-radius:10px;padding:12px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+  @media(max-width:860px){.grid,.clients{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}nav{overflow-x:auto}nav button{flex:none}}
+</style>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1c2430; --muted:#5f6b7a; --line:#e3e7ec;
+    --brand:#2f5bea; --brand-soft:#e8eefe; --ok:#1f8a5b; --ok-soft:#e5f5ee;
+    --warn:#b86a00; --warn-soft:#fff3e0; --bad:#c23b3b; --bad-soft:#fdeaea;
+    --t1:#1f8a5b; --t2:#2f5bea; --t3:#b86a00; --t4:#8a3ab9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;background:var(--card);border-bottom:1px solid var(--line)}
+  header .title{font-weight:650;font-size:17px}
+  header .title span{color:var(--muted);font-weight:400;margin-left:8px;font-size:14px}
+  .demo-tag{font-size:12px;color:var(--muted);border:1px dashed var(--line);padding:3px 8px;border-radius:6px}
+  nav{display:flex;gap:6px;padding:12px 28px 0;background:var(--card);border-bottom:1px solid var(--line)}
+  nav button{border:0;background:none;padding:10px 14px;font:inherit;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+  nav button.active{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
+  main{max-width:1180px;margin:22px auto;padding:0 20px}
+  .view{display:none}.view.active{display:block}
+  .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .card h3{margin:0 0 10px;font-size:15px}
+  .persona{display:flex;gap:10px;align-items:center;margin-bottom:12px;color:var(--muted);font-size:13px}
+  .avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:13px}
+  .chat{height:470px;overflow-y:auto;padding:6px 2px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:86%;padding:10px 13px;border-radius:12px;white-space:pre-line}
+  .msg.user{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:4px}
+  .msg.bot{align-self:flex-start;background:#f1f3f6;border-bottom-left-radius:4px}
+  .msg.bot b{font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{border:1px solid var(--brand);color:var(--brand);background:#fff;border-radius:999px;padding:7px 13px;cursor:pointer;font:inherit;font-size:14px}
+  .chip:hover{background:var(--brand-soft)}
+  .chip:disabled{opacity:.4;cursor:default}
+  .calc{width:100%;border-collapse:collapse;font-size:14px}
+  .calc td{padding:7px 4px;border-bottom:1px solid var(--line)}
+  .calc td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  .calc tr.total td{font-weight:650;border-bottom:0}
+  .cite{font-size:12px;color:var(--muted);margin-top:4px}
+  .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;font-weight:600}
+  .p-ok{background:var(--ok-soft);color:var(--ok)} .p-warn{background:var(--warn-soft);color:var(--warn)}
+  .p-bad{background:var(--bad-soft);color:var(--bad)} .p-info{background:var(--brand-soft);color:var(--brand)}
+  .t1{background:var(--ok-soft);color:var(--t1)} .t2{background:var(--brand-soft);color:var(--t2)}
+  .t3{background:var(--warn-soft);color:var(--t3)} .t4{background:#f3e8fb;color:var(--t4)}
+  .steps{list-style:none;padding:0;margin:0}
+  .steps li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .steps li:last-child{border-bottom:0}
+  .dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none;background:var(--line)}
+  .dot.on{background:var(--ok)}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  /* timesheet */
+  .ts{width:100%;border-collapse:collapse;font-size:14px}
+  .ts th,.ts td{padding:8px;border-bottom:1px solid var(--line);text-align:center}
+  .ts th{color:var(--muted);font-weight:500}
+  .ts td input{width:54px;padding:5px;border:1px solid var(--line);border-radius:6px;text-align:center;font:inherit}
+  .bar{height:12px;background:#eef1f5;border-radius:6px;overflow:hidden;position:relative}
+  .bar > i{position:absolute;left:0;top:0;bottom:0;background:var(--brand)}
+  .bar > i.over{background:var(--bad)}
+  .bar .cap{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+  .alert{border-radius:10px;padding:12px 14px;margin-top:14px;font-size:14px}
+  .alert.warn{background:var(--warn-soft);border:1px solid #f3d29c}
+  .alert.ok{background:var(--ok-soft);border:1px solid #b8e3cc}
+  .btn{border:0;background:var(--brand);color:#fff;border-radius:8px;padding:9px 15px;font:inherit;cursor:pointer}
+  .btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+  .btn.gray{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  /* console */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .kpi .v{font-size:24px;font-weight:650}
+  .kpi .l{font-size:13px;color:var(--muted)}
+  .queue{width:100%;border-collapse:collapse;font-size:14px}
+  .queue th{color:var(--muted);font-weight:500;text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+  .queue td{padding:10px 8px;border-bottom:1px solid var(--line);cursor:pointer}
+  .queue tr:hover td{background:#fafbfc}
+  .queue tr.sel td{background:var(--brand-soft)}
+  .gates{width:100%;border-collapse:collapse;font-size:14px}
+  .gates th,.gates td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}
+  .gates th{color:var(--muted);font-weight:500}
+  .hint{font-size:13px;color:var(--muted);margin:0 0 14px}
+  footer{max-width:1180px;margin:0 auto 30px;padding:0 20px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="title">Lifecycle Agent <span>Time &amp; Leave · Alfie + Policy Engine</span></div>
+  <div class="demo-tag"><a href="../" style="color:inherit">← Case study</a> · Prototype · illustrative data, not legal advice</div>
+</header>
+<nav>
+  <button class="active" data-view="employee">① Employee · ask &amp; request leave</button>
+  <button data-view="timesheet">② Employee · timesheet overtime check</button>
+  <button data-view="admin">③ Client admin · autonomy &amp; rules</button>
+  <button data-view="console">④ Pebl HR · console &amp; audit</button>
+  <button data-view="gates">⑤ Rollout gates</button>
+</nav>
+
+<main>
+<!-- ① EMPLOYEE LEAVE -->
+<section class="view active" id="employee">
+  <p class="hint">Camille is employed through Pebl in France for a client, Northwind Labs. Alfie handles the language; every number comes from the Policy Engine and shows its source.</p>
+  <div class="grid">
+    <div class="card">
+      <div class="persona"><div class="avatar" style="background:#2f5bea">CM</div><div><b style="color:var(--ink)">Camille Martin</b> · Paris, France · client: Northwind Labs</div></div>
+      <div class="chat" id="chat"></div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="card">
+      <h3>What the engine decided — and why</h3>
+      <div id="why"><p class="muted small">Ask Alfie a question to see the calculation, the rule and the routing here.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ② TIMESHEET -->
+<section class="view" id="timesheet">
+  <p class="hint">Kenji works in Tokyo. His contract runs under an Article 36 agreement. The check runs <b>before</b> he submits, so a breach is prevented instead of corrected in payroll.</p>
+  <div class="grid">
+    <div class="card">
+      <div class="persona"><div class="avatar" style="background:#1f8a5b">KS</div><div><b style="color:var(--ink)">Kenji Sato</b> · Tokyo, Japan · week of 14 Dec 2026</div></div>
+      <table class="ts">
+        <tr><th></th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th></tr>
+        <tr><td class="muted small">Hours</td>
+          <td><input class="h" value="9.5"></td><td><input class="h" value="10"></td><td><input class="h" value="9.5"></td><td><input class="h" value="10"></td><td><input class="h" value="9"></td></tr>
+      </table>
+      <div class="row" style="margin-top:14px"><button class="btn" id="tsCheck">Check &amp; submit</button><button class="btn gray" id="tsFix">Try: keep Fri to 8h, Thu to 8h</button></div>
+      <div id="tsResult"></div>
+    </div>
+    <div class="card">
+      <h3>December overtime vs your Article 36 limits</h3>
+      <p class="small muted" style="margin:0 0 6px">Month to date before this week: <b>38.0 h</b></p>
+      <div class="small">Monthly limit 45 h</div>
+      <div class="bar" style="margin:6px 0 14px"><i id="mBar" style="width:0"></i><span class="cap" style="left:75%"></span></div>
+      <div class="small">Annual limit 360 h (used 302 h before this week)</div>
+      <div class="bar" style="margin:6px 0 14px"><i id="yBar" style="width:0"></i><span class="cap" style="left:100%"></span></div>
+      <div class="cite">Rule JP-OT-036 · v2024.04 · Labor Standards Act Art. 36: overtime beyond 8 h/day or 40 h/week needs an agreement; general limits 45 h/month and 360 h/year.<br>Monthly bar scale: 60 h. Annual bar scale: 360 h.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ③ CLIENT ADMIN -->
+<section class="view" id="admin">
+  <p class="hint">One engine, two service models. Each client chooses how much runs on its own; the legal baseline is the same for both and cannot be overridden downwards.</p>
+  <div class="clients">
+    <div class="card">
+      <h3>Northwind Labs <span class="pill p-info">Self-serve</span></h3>
+      <p class="small muted" style="margin:0 0 8px">48 EOR employees · France, Germany, Japan</p>
+      <table class="set">
+        <tr><td>Time off, rule-certain</td><td><div class="seg" data-c="nw" data-k="pto"><button class="on" data-v="auto">Auto-complete</button><button data-v="conf">Specialist confirms</button></div></td></tr>
+        <tr><td>Overtime above limit</td><td><span class="pill t3">Manager + specialist</span></td></tr>
+        <tr><td>Statutory leave</td><td><span class="pill t4">Specialist decides</span> <span class="lock">🔒 always</span></td></tr>
+      </table>
+      <h3 style="margin-top:16px">Client rules on top of the law</h3>
+      <table class="set">
+        <tr><td>France · leave booked in full days <div class="lock">NW-FR-01 · client overlay</div></td><td><span class="pill p-ok">Active</span></td></tr>
+        <tr><td>Blackout 28–31 Dec (year-end close) <div class="lock">NW-ALL-02 · client overlay</div></td><td><span class="pill p-ok">Active</span></td></tr>
+        <tr><td>France · paid leave accrual <div class="lock">FR-PTO-001 · legal baseline</div></td><td><span class="lock">🔒 2.5 days/month minimum</span></td></tr>
+      </table>
+      <div class="row" style="margin-top:10px"><button class="btn gray" id="tryLow">Try: set French accrual to 2.0 days/month</button></div>
+      <div id="lowMsg"></div>
+      <div class="preview" id="pv-nw"></div>
+    </div>
+    <div class="card">
+      <h3>Acme Retail <span class="pill t4">White-glove</span></h3>
+      <p class="small muted" style="margin:0 0 8px">310 EOR employees · 14 countries · named Pebl HR partner</p>
+      <table class="set">
+        <tr><td>Time off, rule-certain</td><td><div class="seg" data-c="ac" data-k="pto"><button data-v="auto">Auto-complete</button><button class="on" data-v="conf">Specialist confirms</button></div></td></tr>
+        <tr><td>Overtime above limit</td><td><span class="pill t3">Manager + specialist</span></td></tr>
+        <tr><td>Statutory leave</td><td><span class="pill t4">Specialist decides</span> <span class="lock">🔒 always</span></td></tr>
+      </table>
+      <h3 style="margin-top:16px">Client rules on top of the law</h3>
+      <table class="set">
+        <tr><td>France · 2 extra paid days per year <div class="lock">AC-FR-03 · more generous than the law</div></td><td><span class="pill p-ok">Active</span></td></tr>
+        <tr><td>Half days allowed <div class="lock">AC-ALL-01 · client overlay</div></td><td><span class="pill p-ok">Active</span></td></tr>
+        <tr><td>France · paid leave accrual <div class="lock">FR-PTO-001 · legal baseline</div></td><td><span class="lock">🔒 2.5 days/month minimum</span></td></tr>
+      </table>
+      <div class="preview" id="pv-ac"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ④ CONSOLE -->
+<section class="view" id="console">
+  <p class="hint">Specialists only see what the engine can't decide. Each item arrives with the calculation, the rule version and what is missing.</p>
+  <div class="kpis">
+    <div class="kpi"><div class="v">64%</div><div class="l">Touchless this week (pilot)</div></div>
+    <div class="kpi"><div class="v">11 min</div><div class="l">Median time-to-approval, auto tier</div></div>
+    <div class="kpi"><div class="v">99.6%</div><div class="l">Agent–specialist agreement, FR time off</div></div>
+    <div class="kpi"><div class="v" style="color:var(--ok)">0</div><div class="l">Compliance exceptions</div></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h3>Queue</h3>
+      <table class="queue" id="queue">
+        <tr><th>Employee</th><th>Request</th><th>Tier</th><th>Status</th></tr>
+      </table>
+    </div>
+    <div class="card" id="detail"><p class="muted small">Select an item to see the decision record.</p></div>
+  </div>
+</section>
+
+<!-- ④ GATES -->
+<section class="view" id="gates">
+  <p class="hint">Seven pilot markets, one engine. Autonomy is earned per request type and per market; a market whose pack is not signed off joins later, and the release date does not move. A type graduates from shadow mode only when it passes the gate; any compliance exception sends it back.</p>
+  <div class="card">
+    <table class="gates">
+      <tr><th>Market</th><th>Request type</th><th>Mode</th><th>Shadow sample</th><th>Agreement</th><th>Exceptions</th><th>Gate (≥ 99.5%, n ≥ 300, 0 exceptions)</th></tr>
+      <tr><td>Germany</td><td>Time off</td><td><span class="pill t1">Auto-complete</span></td><td>520</td><td>99.8%</td><td>0</td><td><span class="pill p-ok">Passed · graduated wk 5</span></td></tr>
+      <tr><td>France</td><td>Time off</td><td><span class="pill t2">Shadow</span></td><td>412</td><td>99.6%</td><td>0</td><td><span class="pill p-ok">Ready · legal sign-off pending</span></td></tr>
+      <tr><td>Japan</td><td>Time off</td><td><span class="pill t2">Shadow</span></td><td>188</td><td>99.5%</td><td>0</td><td><span class="pill p-warn">Needs more sample</span></td></tr>
+      <tr><td>South Korea</td><td>Time off</td><td><span class="pill t2">Shadow</span></td><td>241</td><td>99.2%</td><td>0</td><td><span class="pill p-warn">Below gate · reviewing mismatches</span></td></tr>
+      <tr><td>Taiwan</td><td>Time off</td><td><span class="pill t2">Shadow</span></td><td>163</td><td>99.4%</td><td>0</td><td><span class="pill p-warn">Needs more sample</span></td></tr>
+      <tr><td>China</td><td>Annual leave (tenure-based)</td><td><span class="pill t2">Shadow</span></td><td>96</td><td>97.1%</td><td>0</td><td><span class="pill p-bad">Not ready · prior-tenure documents</span></td></tr>
+      <tr><td>Hong Kong</td><td>Time off</td><td><span class="pill p-info">Not started</span></td><td>—</td><td>—</td><td>—</td><td><span class="pill p-info">Pack in legal review · joins the pilot when signed</span></td></tr>
+      <tr><td>France, Japan, China, Taiwan, South Korea</td><td>Overtime pre-check</td><td><span class="pill t3">Warn only</span></td><td>—</td><td>—</td><td>0</td><td><span class="pill p-info">Not an approval flow</span></td></tr>
+    </table>
+    <p class="small muted" style="margin-top:14px">Mismatch review: for each disagreement, a specialist tags the cause (rule gap, data gap, agent error). Rule gaps go to legal; data gaps go to onboarding; agent errors go to the eval set.</p>
+  </div>
+</section>
+</main>
+<footer>Prototype for a case study. Names, companies and numbers are illustrative. Legal rules are simplified examples; production rules are authored and signed off by Pebl legal per country.</footer>
+
+<script>
+// ---------- tabs ----------
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); document.getElementById(b.dataset.view).classList.add('active');
+});
+
+// ---------- ① employee chat ----------
+const chat=document.getElementById('chat'), chips=document.getElementById('chips'), why=document.getElementById('why');
+function say(who,text){const d=document.createElement('div');d.className='msg '+who;d.innerHTML=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
+function offer(list){chips.innerHTML='';list.forEach(([label,fn])=>{const c=document.createElement('button');c.className='chip';c.textContent=label;c.onclick=()=>{chips.querySelectorAll('button').forEach(x=>x.disabled=true);fn(label);};chips.appendChild(c);});}
+
+const balanceHTML=(after)=>`
+  <table class="calc">
+    <tr><td>Accrued this period (Jun–Nov · 6 × 2.08 days)</td><td>12.5</td></tr>
+    <tr><td>Carried over from last period</td><td>3.0</td></tr>
+    <tr><td>Used</td><td>− 5.0</td></tr>
+    <tr><td>Pending</td><td>− ${after?'3.0':'0.0'}</td></tr>
+    <tr class="total"><td>Available</td><td>${after?'7.5':'10.5'} days</td></tr>
+  </table>
+  <div class="cite">Rule FR-PTO-001 · v2026.06 · Code du travail L3141-3: 2.5 working days (jours ouvrables) per month, shown here as 2.08 business days (jours ouvrés). Client overlay: none.</div>`;
+
+function start(){
+  chat.innerHTML='';why.innerHTML='<p class="muted small">Ask Alfie a question to see the calculation, the rule and the routing here.</p>';
+  say('bot','Hi Camille, I\'m Alfie. I can check your time off, request leave or explain a rule.');
+  offer([['How many days off do I have?',askBalance],['I want 22–25 December off',askRequest]]);
+}
+function askBalance(q){
+  say('user',q);
+  setTimeout(()=>{
+    say('bot','You have <b>10.5 days</b> available. Here is how I got there: 12.5 days accrued since June, plus 3 carried over, minus 5 you\'ve used. The breakdown is on the right.');
+    why.innerHTML='<h3 style="margin-top:0">Balance</h3>'+balanceHTML(false);
+    offer([['I want 22–25 December off',askRequest],['Start over',start]]);
+  },350);
+}
+function askRequest(q){
+  say('user',q);
+  setTimeout(()=>{
+    say('bot','Got it: Tuesday 22 to Friday 25 December. <b>25 December is a public holiday in France</b>, so this uses <b>3 days</b>, not 4. Full days?');
+    why.innerHTML=`<h3 style="margin-top:0">Days charged</h3>
+      <table class="calc">
+        <tr><td>Tue 22 Dec</td><td>1.0</td></tr><tr><td>Wed 23 Dec</td><td>1.0</td></tr><tr><td>Thu 24 Dec</td><td>1.0</td></tr>
+        <tr><td>Fri 25 Dec · Christmas Day (public holiday)</td><td>0.0</td></tr>
+        <tr class="total"><td>Charged</td><td>3.0 days</td></tr></table>
+      <div class="cite">Rule FR-HOL-2026 · v2026.01 · French public holidays 2026.</div>`;
+    offer([['Yes, full days',confirm],['Make Thursday a half day',half]]);
+  },350);
+}
+function half(q){
+  say('user',q);
+  setTimeout(()=>{say('bot','Northwind books leave in full days (client rule NW-FR-01), so I can\'t split Thursday. I\'ll keep 3 full days. Want me to submit?');offer([['Yes, submit',confirm],['Start over',start]]);},350);
+}
+function confirm(q){
+  say('user',q);
+  setTimeout(()=>{
+    say('bot','Submitted. The request follows French rules and your balance, so it goes straight to your manager at Northwind Labs for a business approval. Expected: within 1 business day. Your balance after approval: <b>7.5 days</b>.');
+    why.innerHTML=`<h3 style="margin-top:0">Balance after this request</h3>${balanceHTML(true)}
+      <h3 style="margin-top:18px">Routing</h3>
+      <ul class="steps">
+        <li><span class="dot on"></span><div><b>Policy check passed</b><div class="small muted">Balance sufficient · no client blackout · no documents required</div></div></li>
+        <li><span class="dot on"></span><div><b>Tier 2 · client approval</b> <span class="pill t2">business decision</span><div class="small muted">Rule-certain, so no Pebl HR touch. Manager approves for coverage only.</div></div></li>
+        <li><span class="dot"></span><div><b>Hand-off to payroll</b><div class="small muted">After approval: approved days sent with rule version FR-PTO-001 v2026.06</div></div></li>
+        <li><span class="dot"></span><div><b>Audit log</b><div class="small muted">Every step recorded: who or what decided, with which rule version</div></div></li>
+      </ul>`;
+    offer([['Start over',start]]);
+  },350);
+}
+start();
+
+// ---------- ② timesheet ----------
+const MTD=38, YTD=302, MCAP=45, YCAP=360;
+function weekOT(){return [...document.querySelectorAll('.h')].reduce((s,i)=>s+Math.max(0,(parseFloat(i.value)||0)-8),0);}
+function drawBars(ot){
+  const m=MTD+ot, y=YTD+ot;
+  const mb=document.getElementById('mBar'), yb=document.getElementById('yBar');
+  mb.style.width=Math.min(100,m/60*100)+'%'; mb.className=m>MCAP?'over':'';
+  yb.style.width=Math.min(100,y/YCAP*100)+'%'; yb.className=y>YCAP?'over':'';
+}
+document.querySelectorAll('.h').forEach(i=>i.oninput=()=>drawBars(weekOT()));
+drawBars(weekOT());
+document.getElementById('tsCheck').onclick=()=>{
+  const ot=weekOT(), m=MTD+ot, r=document.getElementById('tsResult');
+  if(m>MCAP){
+    r.innerHTML=`<div class="alert warn"><b>Before you submit:</b> this week has <b>${ot.toFixed(1)} h</b> of overtime, which brings December to <b>${m.toFixed(1)} h</b> — above the <b>45 h</b> monthly limit in your Article 36 agreement.<br><br>
+      You can still submit; your hours will be paid in full. But the record goes to your manager and Pebl HR for review, because going over the general limit is only allowed under your agreement's special clause, and that clause has its own limits.
+      <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="document.getElementById('tsFix').click()">Adjust hours</button><button class="btn" onclick="tsSubmit(true)">Submit for review</button></div></div>`;
+  } else tsSubmit(false);
+};
+window.tsSubmit=(review)=>{
+  const ot=weekOT(), m=MTD+ot, r=document.getElementById('tsResult');
+  r.innerHTML = review
+    ? `<div class="alert ok"><b>Submitted for review.</b> Your manager and a Pebl HR specialist have the record with the calculation attached. Tier 3 · specialist review. Your pay is not delayed.</div>`
+    : `<div class="alert ok"><b>Submitted.</b> ${ot.toFixed(1)} h overtime this week; December at ${m.toFixed(1)} h of 45 h. Within your Article 36 limits, so no review needed.</div>`;
+};
+document.getElementById('tsFix').onclick=()=>{
+  const v=['9.5','10','9.5','8','8'];document.querySelectorAll('.h').forEach((i,k)=>i.value=v[k]);
+  drawBars(weekOT());document.getElementById('tsResult').innerHTML='';
+};
+
+// ---------- ③ console ----------
+const items=[
+ {who:'Kenji Sato',c:'🇯🇵',req:'Overtime · Dec at 46.0 h',tier:3,status:'Needs review',
+  calc:[['Overtime month to date','38.0 h'],['This week','8.0 h'],['December total','46.0 h'],['Monthly general limit (Art. 36)','45.0 h']],
+  rule:'JP-OT-036 · v2024.04',miss:'Confirm the special clause applies and how many months it has been used this year.',
+  agent:'Flag · not auto-decidable',log:['Employee submitted timesheet after pre-check warning','Engine: monthly limit exceeded → Tier 3','Routed to manager and HR specialist (SLA 1 business day)']},
+ {who:'Li Wei',c:'🇨🇳',req:'Annual leave entitlement',tier:3,status:'Needs review',
+  calc:[['Years with current employer (Pebl)','1'],['Prior years claimed','10'],['Entitlement if prior years verified','10 days'],['Entitlement on current records','5 days']],
+  rule:'CN-AL-001 · v2025.01 · statutory annual leave by cumulative years of work',miss:'Prior-employment certificate uploaded; verify it covers 10 years.',
+  agent:'Propose 10 days · confidence low (unverified tenure)',log:['Employee asked about annual leave','Engine: tenure inheritance needs verification → Tier 3','Agent requested prior-employment certificate; employee uploaded it']},
+ {who:'Sophie Dubois',c:'🇫🇷',req:'Maternity leave',tier:4,status:'Assisted intake',
+  calc:[['Expected due date','12 Mar 2027'],['Statutory leave (first or second child)','16 weeks'],['Prenatal / postnatal split','6 + 10 weeks'],['Documents','Medical certificate ✓ · due date ✓ · social-security declaration pending']],
+  rule:'FR-LOA-MAT · v2026.01',miss:'Social-security declaration. Statutory leave is never auto-approved: specialist decides.',
+  agent:'Case prepared · checklist 2 of 3',log:['Employee told Alfie she is expecting','Agent explained entitlement and opened intake','Checklist sent; 2 of 3 documents received']},
+ {who:'Camille Martin',c:'🇫🇷',req:'Time off · 22–25 Dec (3 days)',tier:2,status:'With client manager',
+  calc:[['Available','10.5 days'],['Charged','3.0 days (25 Dec public holiday excluded)'],['After approval','7.5 days']],
+  rule:'FR-PTO-001 · v2026.06 · FR-HOL-2026',miss:'Nothing. Shadow mode: specialist confirms the engine\'s proposal.',
+  agent:'Propose approve · rule-certain',log:['Employee requested via Alfie','Engine: policy check passed','Routed to client manager (business approval)','Shadow: specialist agreed with proposal']},
+ {who:'Lukas Weber',c:'🇩🇪',req:'Time off · 2 days',tier:1,status:'Auto-completed',
+  calc:[['Available','14.0 days'],['Charged','2.0 days'],['After','12.0 days']],
+  rule:'DE-PTO-001 · v2026.01 · client overlay NW-02',miss:'Nothing.',
+  agent:'Completed · graduated request type',log:['Employee requested via Alfie','Engine: policy check passed → Tier 1','Manager notified · approved automatically under client rule','Sent to payroll · 1 min end to end']}
+];
+const tierName={1:'Auto-complete',2:'Client approval',3:'Specialist',4:'Legal / statutory'};
+const q=document.getElementById('queue');
+items.forEach((it,k)=>{
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td>${it.c} ${it.who}</td><td>${it.req}</td><td><span class="pill t${it.tier}">${tierName[it.tier]}</span></td><td class="small">${it.status}</td>`;
+  tr.onclick=()=>show(k,tr); q.appendChild(tr);
+});
+function show(k,tr){
+  q.querySelectorAll('tr').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');
+  const it=items[k];
+  document.getElementById('detail').innerHTML=`
+    <h3>${it.c} ${it.who} · ${it.req}</h3>
+    <div class="row small" style="margin-bottom:10px"><span class="pill t${it.tier}">Tier ${it.tier} · ${tierName[it.tier]}</span><span class="muted">Agent: ${it.agent}</span></div>
+    <table class="calc">${it.calc.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>
+    <div class="cite">Rule ${it.rule}</div>
+    <p class="small" style="margin:12px 0"><b>What's missing:</b> ${it.miss}</p>
+    ${it.tier>=3&&!it.done?`<div class="row"><button class="btn" data-act="Approved by specialist">Approve</button><button class="btn ghost" data-act="Information requested from employee">Request info</button><button class="btn gray" data-act="Escalated to legal">Escalate to legal</button></div>`:''}
+    <h3 style="margin-top:16px">Audit log</h3>
+    <ul class="steps">${it.log.map(l=>`<li><span class="dot on"></span><div class="small">${l}</div></li>`).join('')}</ul>
+    <div class="row" style="margin-top:10px"><button class="btn gray" id="exp">Export record for regulator</button></div>
+    <div id="expOut"></div>`;
+  document.querySelectorAll('#detail [data-act]').forEach(b=>b.onclick=()=>{
+    const a=b.dataset.act; it.log.push(a+' · rule '+it.rule.split(' · ').slice(0,2).join(' · '));
+    it.status=a.startsWith('Approved')?'Approved':a.startsWith('Escalated')?'With legal':'Waiting on employee';
+    it.done=a.startsWith('Approved')||a.startsWith('Escalated');
+    tr.cells[3].textContent=it.status; show(k,tr);
+  });
+  document.getElementById('exp').onclick=()=>{
+    const rec={employee:it.who,request:it.req,tier:it.tier+' · '+tierName[it.tier],rule:it.rule,
+      calculation:Object.fromEntries(it.calc),status:it.status,trail:it.log};
+    const txt=JSON.stringify(rec,null,2);
+    document.getElementById('expOut').innerHTML=`<pre class="rec"></pre><button class="btn gray" id="cp">Copy</button> <span class="small muted" id="cpm"></span>`;
+    document.querySelector('#expOut pre').textContent=txt;
+    document.getElementById('cp').onclick=()=>navigator.clipboard.writeText(txt).then(()=>document.getElementById('cpm').textContent='Copied',()=>document.getElementById('cpm').textContent='Copy not allowed here');
+  };
+}
+show(0,q.querySelectorAll('tr')[1]);
+
+// ---------- ③ client admin ----------
+const mode={nw:'auto',ac:'conf'};
+function preview(c){
+  const el=document.getElementById('pv-'+c), name=c==='nw'?'Northwind':'Acme';
+  el.innerHTML = mode[c]==='auto'
+    ? `<b>What happens to a rule-certain time-off request:</b> policy check passes → manager approves on business grounds → sent to payroll. <b>No Pebl HR touch.</b> (${name} can switch to auto only after the request type passes the gate.)`
+    : `<b>What happens to a rule-certain time-off request:</b> policy check passes → ${name}'s named Pebl specialist confirms with one click, calculation pre-filled → manager approves → payroll. <b>One Pebl touch, by choice.</b>`;
+}
+document.querySelectorAll('.seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  s.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+  mode[s.dataset.c]=b.dataset.v; preview(s.dataset.c);
+}));
+preview('nw'); preview('ac');
+document.getElementById('tryLow').onclick=()=>{
+  document.getElementById('lowMsg').innerHTML=`<div class="alert warn"><b>Blocked.</b> 2.0 days/month is below the French legal minimum of 2.5 working days (Code du travail L3141-3). A client rule can be more generous than the law, never less. Nothing was changed.</div>`;
+};
+</script>
+</body>
+</html>
