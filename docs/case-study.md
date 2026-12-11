@@ -31,6 +31,7 @@
 - **A2.** Most specialist time on routine requests goes to *verification*, not judgment: the answer follows from rules plus records.
 - **A3.** Employees open tickets mainly because they cannot see the calculation, not because they disagree with it.
 - **A4.** Alfie already answers most questions and completes some tasks: Pebl reports 83.5% of support tickets resolved without a person and time-off tickets down 18% (June 2026). What it lacks for time and leave is a deterministic, country-by-country source of truth to call, so it can complete more requests with compliance certainty instead of handing them to a person.
+- **A5.** Specialists agree with *each other* on routine cases. If two specialists disagree on 3% of the same cases, any agent gate tighter than that measures noise. Week 1 double-reviews a sample to set that baseline.
 
 ## 3. Strategy: five principles
 
@@ -38,7 +39,7 @@
 2. **Every answer shows its working.** Each outcome carries the calculation, the rule, its version and its effective date. Employees see what they are owed and why; auditors see the same record.
 3. **Route by risk, not by country.** Four tiers: *auto-complete* (rule-certain, low impact), *client approval* (a business decision), *specialist review* (edge cases, low confidence) and *legal review* (statutory leave, disputes).
 4. **One engine, two service models.** Each client sets an autonomy level per request type. A self-serve client lets rule-certain requests complete on their own; a white-glove client routes them to a named specialist, who confirms with one click. The rules and the record are identical; only who is in the loop changes.
-5. **Earn autonomy.** Each request type in each country starts in shadow mode and moves to auto-complete only after it passes an agreement gate with specialists (≥ 99.5% on at least 300 cases; to be tuned). Any compliance exception sends it back.
+5. **Earn autonomy.** Each request type in each market starts in shadow mode. It graduates to auto-complete only with zero unexplained disagreements on at least 600 shadow cases (by the rule of three, that bounds the error rate below 0.5% at 95% confidence; 300 clean cases only proves below 1%) and a 100% pass on legal's golden test set. Disagreements are adjudicated, not just counted, and a share of cases is decided blind so specialists are not anchored by the engine's proposal. After graduation, 5% of completions are still audited, and any compliance exception sends the type back.
 
 ## 4. Where to start, and what waits
 
@@ -59,11 +60,22 @@
 
 This follows Alfie's platform model: Alfie stays the single front door, and the Time team owns the Policy Engine and its packs as a domain capability that Alfie calls as a tool. No second assistant, and no new chat surface to learn.
 
-- **Policy packs, built as modules.** Country baseline → client overlay → contract overlay, each effective-dated and signed off by legal. A client overlay can be more generous than the law, never less. Adding a country is configuration plus legal review, not new code.
-- **Policy Engine.** Calculates accruals, carry-over, tenure-based entitlement and overtime limits. Same input, same answer, with the rule version attached.
-- **Risk router.** Picks the tier from the engine's result, the agent's confidence, the request type and the client's autonomy setting, and sets an SLA for each tier.
-- **Specialist console.** One queue for the cases the engine cannot decide. Each arrives with the calculation, the rule and what is missing, so a specialist decides in minutes instead of researching.
-- **Audit log.** Records who or what decided each step, with which rule version, and exports the records legal needs for regulators. This is how we prove zero breaches instead of asserting it.
+- **Policy packs, built as modules.** Market baseline → client overlay → contract overlay, each effective-dated and signed off by legal. A client overlay can be more generous than the law, never less; where "more generous" is not obvious (more days but a stricter carry-over), the overlay is tested on every affected employee and ambiguous cases go to legal. Adding a market is configuration plus legal review, not new code.
+- **Policy Engine.** Calculates accruals, carry-over, tenure-based entitlement and overtime limits. Same input, same answer, with the rule version attached. When data is missing it returns "undetermined" with the reason, never a default.
+- **Risk router, specialist console and audit log.** The router picks the tier from the engine's result, the agent's confidence, the request type and the client's autonomy setting, with an SLA per tier. Specialists see only what the engine cannot decide, pre-filled with the calculation and the gap. The audit log records who or what decided each step under which rule version, and exports what legal needs for regulators.
+- **Proactive nudges.** The same engine powers Alfie's insights: leave about to expire, Japan's five-day minimum before the leave year ends, and a warning to a manager when someone is heading toward an overtime cap.
+
+**Engineering choices that decide whether this works**
+
+- **Balances are a ledger, not a number.** Every accrual, use, carry-over and correction is an append-only entry stamped with the rule version that produced it. We can answer "what did we tell this employee on 3 March, and under which rule", and replay balances when a law changes retroactively, as France's 2024 change letting sick leave accrue paid leave did.
+- **Calendars are data.** Public holidays differ by region (German states, Alsace-Moselle), China moves weekend days into make-up working days around national holidays, Japan and Korea have substitute holidays, and Hong Kong keeps separate statutory and general holiday lists. Days are evaluated in the employee's own time zone, including daylight-saving days and shifts that cross midnight.
+- **A safe contract between Alfie and the engine.** Typed tool calls, an idempotency key on every write, a confirmation step before anything is submitted, and pending requests that hold balance so two requests cannot spend the same days. Alfie acts only for the signed-in person. If the engine is down, Alfie says so and queues the request; it never estimates.
+- **Explanations are checked before they are shown.** Every number in Alfie's text must match the engine's output; on a mismatch Alfie falls back to a fixed template.
+- **Privacy by design.** Medical documents and diagnoses never go to the language model or to managers, who see only "sick leave" and dates. Data stays in-region where the law requires it (China's PIPL, the EU's GDPR, Korea's PIPA), and retention follows each market's rules.
+- **Pack changes show their blast radius.** Before a pack version ships, CI runs legal's golden cases and lists every employee whose balance would change, and by how much. Legal approves that diff, not just the rule text.
+- **Payroll cut-off is a first-class date.** Approvals after the cut-off are carried into the next cycle as an explicit correction, and the employee is told when it will be paid.
+
+Full technical design: github.com/chloe4ai/lifecycle-agent (docs/technical-design.md).
 
 ## 6. MVP plan
 
@@ -73,9 +85,9 @@ This follows Alfie's platform model: Alfie stays the single front door, and the 
 
 | Weeks | What happens | Exit gate |
 |---|---|---|
-| 1–2 | Baseline from ticket data; write seven market packs with legal, in parallel from one template; build the balance explanation and overtime check | Legal signs off each pack; baseline agreed |
+| 1–2 | Baseline from ticket data; double-review a sample to measure specialist agreement (A5); write seven market packs and their golden test sets with legal, in parallel from one template; build the balance explanation and overtime check | Legal signs off each pack and golden set; baseline agreed |
 | 3–4 | **First release:** 10–15 pilot clients across the seven markets (both service models) in shadow mode; the engine proposes, specialists approve in the console | Live; every proposal logged against the specialist's decision |
-| 5–6 | Request types that pass the gate move to auto-complete for self-serve clients | ≥ 99.5% agreement, zero exceptions, per type and market |
+| 5–6 | Request types that pass the gate move to auto-complete for self-serve clients; low-volume markets stay in shadow longer rather than lowering the bar | ≥ 600 cases, zero unexplained disagreements, golden set passed, zero exceptions, per type and market |
 | 7+ | More markets as policy packs; statutory-leave intake (phase 2) | Each pack passes the same gate |
 
 **What I would test first.** Whether an explained balance is enough to stop tickets (A3). Measure balance-question tickets among pilot employees against a holdout group. If tickets do not fall, the explanation is wrong, and automation alone will not fix it.
@@ -88,7 +100,8 @@ This follows Alfie's platform model: Alfie stays the single front door, and the 
 | Speed | Median time-to-approval | Minutes for auto-complete; within one business day for client approval |
 | Efficiency | Specialist touches per 100 employees per month | Down in pilot markets; time moves to tier 3–4 cases |
 | **Guardrail** | Compliance exceptions | **Zero.** Any exception returns that request type to shadow mode |
-| Guardrail | Wrong-balance rate and reversals | Below the manual baseline |
+| Guardrail | Wrong-balance rate, reversals and retroactive payroll corrections | Below the manual baseline |
+| Quality | "Undetermined" rate, by cause (missing data, rule gap) | Falling each month; data gaps fixed at the source |
 | Trust | Balance-question tickets vs holdout; CSAT on lifecycle requests | Tickets down, CSAT up |
 
 ## 8. PRD excerpt: "See what I'm owed, then request it"
@@ -113,11 +126,12 @@ This follows Alfie's platform model: Alfie stays the single front door, and the 
 - **FR4.** Before submission, block or warn on conflicts (insufficient balance, a client blackout, missing sick-leave documents past the local threshold) and explain the fix.
 - **FR5.** Route by risk tier and the client's autonomy setting; show the employee the approver and expected timeline.
 - **FR6.** On approval, update balances, send the approved record to payroll and write every step to the audit log.
-- **FR7.** Generate explanations only from engine output. If the engine returns "undetermined", Alfie says so and escalates.
+- **FR7.** Generate explanations only from engine output, and check every number against it before display. If the engine returns "undetermined", Alfie says so and escalates.
+- **FR8.** Tell the employee before leave expires (and, in Japan, before the five-day minimum is missed), with one tap to book.
 
-**Edge cases.** Requests that cross an accrual or carry-over date; part-time schedules; leave that spans a rule change (use the effective-dated version); disputed prior tenure (escalate with documents).
+**Edge cases.** Requests that cross an accrual or carry-over date; part-time schedules and mid-year joiners (pro-rated); leave that spans a rule change (use the effective-dated version); two requests submitted at once (pending requests hold balance); approval after payroll cut-off (corrected next cycle); make-up working days in China; disputed prior tenure (escalate with documents).
 
-**Non-functional.** Explanations in the employee's language; data visible only to the employee, their approvers and Pebl staff who need it; balance answer in under three seconds; every rule change versioned and reversible.
+**Non-functional.** Explanations in the employee's language, including Traditional Chinese for Taiwan and Hong Kong and Simplified for China; idempotent submission; data visible only to the employee, their approvers and Pebl staff who need it; balance answer in under three seconds; every rule change versioned and reversible.
 
 **Open questions.** Which client overlays are most common? Can prior tenure be verified from documents Pebl already holds? Do client admins want Alfie in Slack or Teams from day one?
 
@@ -130,14 +144,9 @@ This follows Alfie's platform model: Alfie stays the single front door, and the 
 | Legal cannot sign off seven packs in time | One template, local counsel in parallel; a late market joins later, the release does not slip |
 | Clients want different policies | Overlays on the country baseline, which can never go below the legal minimum |
 | Specialists do not trust the agent | Shadow mode, a visible agreement score, and specialists help set the gate |
+| An error shows up months later | Leading signals instead of waiting: reversals, payroll corrections and the 5% audit after graduation |
 | Overtime checks feel like surveillance | Employees see warnings first, in plain words; managers see totals and breaches, not minute-level tracking |
 
 ## 10. Prototype
 
-A clickable prototype accompanies this write-up and will be shown live in the panel. It has five screens:
-
-- **Employee leave.** Camille, in France, asks Alfie for her balance and books 22–25 December. The engine leaves Christmas Day out of the days charged and cites every rule it used.
-- **Timesheet check.** Kenji, in Japan, sees before he submits that this week takes December past his Article 36 monthly limit.
-- **Client admin.** A self-serve client and a white-glove client set different autonomy levels on the same engine, and the engine refuses a client rule that would go below the legal minimum.
-- **Specialist console.** Only the cases the engine cannot decide, each with the calculation, rule version, audit trail and an export for regulators.
-- **Rollout gates.** Which request types in which markets have earned auto-complete, and which are still in shadow mode.
+The clickable prototype (chloe4ai.github.io/lifecycle-agent/prototype) walks through five screens: an employee booking leave with Alfie, an overtime warning before a timesheet is submitted, client autonomy settings, the specialist console with its audit trail and regulator export, and the rollout gates for the seven markets.

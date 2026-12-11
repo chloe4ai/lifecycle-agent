@@ -71,7 +71,10 @@
   .ts{width:100%;border-collapse:collapse;font-size:14px}
   .ts th,.ts td{padding:8px;border-bottom:1px solid var(--line);text-align:center}
   .ts th{color:var(--muted);font-weight:500}
-  .ts td input{width:54px;padding:5px;border:1px solid var(--line);border-radius:6px;text-align:center;font:inherit}
+  .ts td input{width:100%;min-width:3.4em;max-width:64px;padding:5px;border:1px solid var(--line);border-radius:6px;text-align:center;font:inherit}
+  .ts th,.ts td{padding:6px 4px}
+  #gates .card{overflow-x:auto} .queue tr:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+  input:focus-visible,button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
   .bar{height:12px;background:#eef1f5;border-radius:6px;overflow:hidden;position:relative}
   .bar > i{position:absolute;left:0;top:0;bottom:0;background:var(--brand)}
   .bar > i.over{background:var(--bad)}
@@ -120,7 +123,7 @@
   <div class="grid">
     <div class="card">
       <div class="persona"><div class="avatar" style="background:#2f5bea">CM</div><div><b style="color:var(--ink)">Camille Martin</b> · Paris, France · client: Northwind Labs</div></div>
-      <div class="chat" id="chat"></div>
+      <div class="chat" id="chat" role="log" aria-live="polite"></div>
       <div class="chips" id="chips"></div>
     </div>
     <div class="card">
@@ -137,10 +140,11 @@
     <div class="card">
       <div class="persona"><div class="avatar" style="background:#1f8a5b">KS</div><div><b style="color:var(--ink)">Kenji Sato</b> · Tokyo, Japan · week of 14 Dec 2026</div></div>
       <table class="ts">
-        <tr><th></th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th></tr>
+        <tr><th></th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th></tr>
         <tr><td class="muted small">Hours</td>
-          <td><input class="h" value="9.5"></td><td><input class="h" value="10"></td><td><input class="h" value="9.5"></td><td><input class="h" value="10"></td><td><input class="h" value="9"></td></tr>
+          <td><input class="h" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="9.5" aria-label="Mon hours"></td><td><input class="h" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="10" aria-label="Tue hours"></td><td><input class="h" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="9.5" aria-label="Wed hours"></td><td><input class="h" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="10" aria-label="Thu hours"></td><td><input class="h" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="9" aria-label="Fri hours"></td><td><input class="h" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="0" aria-label="Sat hours"></td></tr>
       </table>
+      <p class="small muted" style="margin:8px 0 0">Overtime counts hours over 8 in a day, plus hours over 40 in the week that were not already counted. Try 6 hours on Saturday.</p>
       <div class="row" style="margin-top:14px"><button class="btn" id="tsCheck">Check &amp; submit</button><button class="btn gray" id="tsFix">Try: keep Fri to 8h, Thu to 8h</button></div>
       <div id="tsResult"></div>
     </div>
@@ -151,7 +155,8 @@
       <div class="bar" style="margin:6px 0 14px"><i id="mBar" style="width:0"></i><span class="cap" style="left:75%"></span></div>
       <div class="small">Annual limit 360 h (used 302 h before this week)</div>
       <div class="bar" style="margin:6px 0 14px"><i id="yBar" style="width:0"></i><span class="cap" style="left:100%"></span></div>
-      <div class="cite">Rule JP-OT-036 · v2024.04 · Labor Standards Act Art. 36: overtime beyond 8 h/day or 40 h/week needs an agreement; general limits 45 h/month and 360 h/year.<br>Monthly bar scale: 60 h. Annual bar scale: 360 h.</div>
+      <div class="cite">Rule JP-OT-036 · v2024.04 · Labor Standards Act Art. 36: overtime beyond 8 h/day or 40 h/week needs an agreement; general limits 45 h/month and 360 h/year. Work on the statutory day off is tracked separately. Dates are evaluated in Asia/Tokyo.<br>Monthly bar scale: 60 h. Annual bar scale: 360 h.</div>
+      <div class="alert" style="margin-top:14px;background:#f6f8fb;border:1px solid var(--line)"><b>Alfie, proactively:</b> Japan requires at least 5 days of annual leave to be taken each leave year. Kenji has taken 2, so 3 are still needed before 31 Mar 2027. Alfie suggests dates in a quiet week and reminds his manager in February.<div class="cite">Rule JP-AL-039-7 · v2019.04 · Labor Standards Act Art. 39(7)</div></div>
     </div>
   </div>
 </section>
@@ -219,18 +224,18 @@
 
 <!-- ④ GATES -->
 <section class="view" id="gates">
-  <p class="hint">Seven pilot markets, one engine. Autonomy is earned per request type and per market; a market whose pack is not signed off joins later, and the release date does not move. A type graduates from shadow mode only when it passes the gate; any compliance exception sends it back.</p>
+  <p class="hint">Seven pilot markets, one engine. A request type graduates in a market only with <b>at least 600 shadow cases, zero unexplained mismatches</b> (rule of three: error rate below 0.5% at 95% confidence), <b>100% on legal's golden set</b> and zero exceptions. Low-volume markets wait rather than lowering the bar; a late pack never delays the release.</p>
   <div class="card">
     <table class="gates">
-      <tr><th>Market</th><th>Request type</th><th>Mode</th><th>Shadow sample</th><th>Agreement</th><th>Exceptions</th><th>Gate (≥ 99.5%, n ≥ 300, 0 exceptions)</th></tr>
-      <tr><td>Germany</td><td>Time off</td><td><span class="pill t1">Auto-complete</span></td><td>520</td><td>99.8%</td><td>0</td><td><span class="pill p-ok">Passed · graduated wk 5</span></td></tr>
-      <tr><td>France</td><td>Time off</td><td><span class="pill t2">Shadow</span></td><td>412</td><td>99.6%</td><td>0</td><td><span class="pill p-ok">Ready · legal sign-off pending</span></td></tr>
-      <tr><td>Japan</td><td>Time off</td><td><span class="pill t2">Shadow</span></td><td>188</td><td>99.5%</td><td>0</td><td><span class="pill p-warn">Needs more sample</span></td></tr>
-      <tr><td>South Korea</td><td>Time off</td><td><span class="pill t2">Shadow</span></td><td>241</td><td>99.2%</td><td>0</td><td><span class="pill p-warn">Below gate · reviewing mismatches</span></td></tr>
-      <tr><td>Taiwan</td><td>Time off</td><td><span class="pill t2">Shadow</span></td><td>163</td><td>99.4%</td><td>0</td><td><span class="pill p-warn">Needs more sample</span></td></tr>
-      <tr><td>China</td><td>Annual leave (tenure-based)</td><td><span class="pill t2">Shadow</span></td><td>96</td><td>97.1%</td><td>0</td><td><span class="pill p-bad">Not ready · prior-tenure documents</span></td></tr>
-      <tr><td>Hong Kong</td><td>Time off</td><td><span class="pill p-info">Not started</span></td><td>—</td><td>—</td><td>—</td><td><span class="pill p-info">Pack in legal review · joins the pilot when signed</span></td></tr>
-      <tr><td>France, Japan, China, Taiwan, South Korea</td><td>Overtime pre-check</td><td><span class="pill t3">Warn only</span></td><td>—</td><td>—</td><td>0</td><td><span class="pill p-info">Not an approval flow</span></td></tr>
+      <tr><th>Market</th><th>Request type</th><th>Mode</th><th>Shadow cases</th><th>Unexplained mismatches</th><th>Golden set</th><th>Exceptions</th><th>Gate</th></tr>
+      <tr><td>Germany</td><td>Time off</td><td><span class="pill t1">Auto-complete</span></td><td>640</td><td>0 <span class="small muted">(1 adjudicated: specialist error)</span></td><td>100%</td><td>0</td><td><span class="pill p-ok">Passed · graduated wk 5 · 5% still audited</span></td></tr>
+      <tr><td>France</td><td>Time off</td><td><span class="pill t2">Shadow</span></td><td>612</td><td>0</td><td>98% <span class="small muted">(1 case: sick-leave accrual)</span></td><td>0</td><td><span class="pill p-warn">Golden set failing · fix with legal</span></td></tr>
+      <tr><td>Japan</td><td>Time off</td><td><span class="pill t2">Shadow</span></td><td>188</td><td>0</td><td>100%</td><td>0</td><td><span class="pill p-warn">Needs more sample</span></td></tr>
+      <tr><td>South Korea</td><td>Time off</td><td><span class="pill t2">Shadow</span></td><td>241</td><td>2</td><td>100%</td><td>0</td><td><span class="pill p-warn">Reviewing 2 mismatches</span></td></tr>
+      <tr><td>Taiwan</td><td>Time off</td><td><span class="pill t2">Shadow</span></td><td>163</td><td>0</td><td>100%</td><td>0</td><td><span class="pill p-warn">Needs more sample</span></td></tr>
+      <tr><td>China</td><td>Annual leave (tenure-based)</td><td><span class="pill t2">Shadow</span></td><td>96</td><td>3</td><td>100%</td><td>0</td><td><span class="pill p-bad">Not ready · prior-tenure documents</span></td></tr>
+      <tr><td>Hong Kong</td><td>Time off</td><td><span class="pill p-info">Not started</span></td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="pill p-info">Pack in legal review · joins when signed</span></td></tr>
+      <tr><td>France, Japan, China, Taiwan, South Korea</td><td>Overtime pre-check</td><td><span class="pill t3">Warn only</span></td><td>—</td><td>—</td><td>100%</td><td>0</td><td><span class="pill p-info">Not an approval flow</span></td></tr>
     </table>
     <p class="small muted" style="margin-top:14px">Mismatch review: for each disagreement, a specialist tags the cause (rule gap, data gap, agent error). Rule gaps go to legal; data gaps go to onboarding; agent errors go to the eval set.</p>
   </div>
@@ -310,7 +315,12 @@ start();
 
 // ---------- ② timesheet ----------
 const MTD=38, YTD=302, MCAP=45, YCAP=360;
-function weekOT(){return [...document.querySelectorAll('.h')].reduce((s,i)=>s+Math.max(0,(parseFloat(i.value)||0)-8),0);}
+function hrs(i){const v=parseFloat(i.value);const ok=Number.isFinite(v)&&v>=0&&v<=24;i.setAttribute('aria-invalid',ok?'false':'true');i.style.borderColor=ok?'':'#d93025';return ok?v:0;}
+function weekOT(){ // Japan: daily excess over 8 h, plus weekly hours over 40 not already counted as daily overtime
+  const h=[...document.querySelectorAll('.h')].map(hrs);
+  const daily=h.reduce((s,v)=>s+Math.max(0,v-8),0), total=h.reduce((s,v)=>s+v,0);
+  return daily+Math.max(0,(total-daily)-40);
+}
 function drawBars(ot){
   const m=MTD+ot, y=YTD+ot;
   const mb=document.getElementById('mBar'), yb=document.getElementById('yBar');
@@ -334,7 +344,7 @@ window.tsSubmit=(review)=>{
     : `<div class="alert ok"><b>Submitted.</b> ${ot.toFixed(1)} h overtime this week; December at ${m.toFixed(1)} h of 45 h. Within your Article 36 limits, so no review needed.</div>`;
 };
 document.getElementById('tsFix').onclick=()=>{
-  const v=['9.5','10','9.5','8','8'];document.querySelectorAll('.h').forEach((i,k)=>i.value=v[k]);
+  const v=['9.5','10','9.5','8','8','0'];document.querySelectorAll('.h').forEach((i,k)=>i.value=v[k]);
   drawBars(weekOT());document.getElementById('tsResult').innerHTML='';
 };
 
@@ -366,7 +376,7 @@ const q=document.getElementById('queue');
 items.forEach((it,k)=>{
   const tr=document.createElement('tr');
   tr.innerHTML=`<td>${it.c} ${it.who}</td><td>${it.req}</td><td><span class="pill t${it.tier}">${tierName[it.tier]}</span></td><td class="small">${it.status}</td>`;
-  tr.onclick=()=>show(k,tr); q.appendChild(tr);
+  tr.tabIndex=0; tr.onclick=()=>show(k,tr); tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(k,tr);}}; q.appendChild(tr);
 });
 function show(k,tr){
   q.querySelectorAll('tr').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');
